@@ -1,3 +1,18 @@
+// Plays the video, muted if the browser refuses it with sound
+const playVideo = ( player ) => {
+  const promise = player.play();
+  if ( ! promise ) {
+    return;
+  }
+
+  promise.catch( error => {
+    if ( 'NotAllowedError' === error.name && ! player.muted ) {
+      player.muted = true;
+      player.play().catch( () => {} );
+    }
+  } );
+};
+
 export default class HTML5VW {
   constructor( document, id, wrapper, options, events = {} ) {
     this.id = id;
@@ -44,14 +59,15 @@ export default class HTML5VW {
       }
     } );
 
+    const self = this;
     player.addEventListener( 'loadedmetadata', function() {
       if ( events.ready ) {
         events.ready();
       }
 
       // autoplay
-      if ( options.autoplay ) {
-        player.play();
+      if ( options.autoplay && self.player ) {
+        playVideo( player );
       }
     } );
   }
@@ -69,7 +85,7 @@ export default class HTML5VW {
       this.player.currentTime = start;
     }
     if ( this.player.paused ) {
-      this.player.play();
+      playVideo( this.player );
     }
   }
 
@@ -81,5 +97,18 @@ export default class HTML5VW {
     if ( ! this.player.paused ) {
       this.player.pause();
     }
+  }
+
+  // Stops the video and makes the browser drop it
+  destroy() {
+    if ( this.player ) {
+      this.player.pause();
+      while ( this.player.firstChild ) {
+        this.player.removeChild( this.player.firstChild );
+      }
+      this.player.removeAttribute( 'src' );
+      this.player.load();
+    }
+    this.player = null;
   }
 }

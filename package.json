@@ -1,6 +1,6 @@
 {
   "name": "iwideo",
-  "version": "1.1.20",
+  "version": "1.2.0",
   "description": "No-dependencies library for displaying background videos. Supports self hosted videos, YouTube and Vimeo.",
   "author": {
     "name": "Mehmet Celik",
@@ -8,9 +8,9 @@
   },
   "main": "dist/iwideo.min.js",
   "scripts": {
-    "start": "gulp dev",
-    "build": "gulp build",
-    "lint": "eslint --ext .js --ignore-path .gitignore ."
+    "build": "eslint . && rollup -c",
+    "dev": "rollup -c -w",
+    "lint": "eslint ."
   },
   "repository": {
     "type": "git",
@@ -20,30 +20,13 @@
     "url": "https://github.com/meceware/iwideo/issues"
   },
   "license": "MIT",
-  "browserslist": [
-    "> 1%",
-    "last 2 Chrome major versions",
-    "last 2 Firefox major versions",
-    "last 2 Edge major versions",
-    "last 2 Safari major versions",
-    "last 3 Android major versions",
-    "last 3 ChromeAndroid major versions",
-    "last 2 iOS major versions"
-  ],
   "devDependencies": {
-    "@babel/core": "^7.29.0",
-    "@babel/preset-env": "^7.29.2",
-    "@rollup/plugin-babel": "^7.0.0",
-    "@rollup/plugin-commonjs": "^29.0.2",
-    "@rollup/plugin-eslint": "^9.2.0",
+    "@eslint/js": "^10.0.1",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-terser": "^1.0.0",
-    "core-js": "^3.49.0",
-    "del": "^8.0.1",
-    "gulp": "^5.0.1",
-    "gzip-size": "^7.0.0",
-    "rollup": "^4.60.2",
-    "rollup-plugin-serve": "^3.0.0"
+    "@rollup/plugin-terser": "^1.1.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "rollup": "^4.70.0"
   },
   "dependencies": {
     "throttle-debounce": "^5.0.2"

@@ -1,123 +1,163 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <title>iwideo - No Dependency Youtube and Self-Hosted Background Videos</title>
-  <meta name="description" content="Background videos made easy. Supports both YouTube and self hosted videos."/>
+  <title>iwideo – Background videos for the web</title>
+  <meta name="description" content="A small library for background videos: self-hosted, YouTube and Vimeo, sized to cover the element. No dependencies, about 4 KB gzipped.">
 
-  <link href="https://fonts.googleapis.com/css?family=Noto+Sans:400,700" rel="stylesheet"/>
-
-  <link href="./assets/demo.css" rel="stylesheet"/>
+  <link href="./assets/demo.css" rel="stylesheet">
 </head>
 
 <body>
-  <section class="section cover js-cover">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h1>iwideo</h1>
-          <p>No-dependencies library for displaying background videos...</p>
-        </div>
+  <header class="hero js-hero">
+    <div class="hero__content">
+      <p class="eyebrow">iwideo</p>
+      <h1>Background videos, one small file.</h1>
+      <p class="lead">Self-hosted, YouTube and Vimeo videos behind your content, sized to cover the element like a background image. No dependencies, about 4&nbsp;KB gzipped.</p>
+      <div class="actions">
+        <a class="button button--primary" href="https://github.com/meceware/iwideo">Get it on GitHub</a>
+        <a class="button button--light" href="https://cdn.jsdelivr.net/gh/meceware/iwideo@master/dist/iwideo.min.js" download>Download</a>
+      </div>
+      <div class="code code--inline">
+        <pre><code>&lt;script src=<span class="s">"https://cdn.jsdelivr.net/gh/meceware/iwideo@master/dist/iwideo.min.js"</span>&gt;&lt;/script&gt;</code></pre>
+        <button class="copy js-copy" type="button">Copy</button>
       </div>
     </div>
-  </section>
+  </header>
 
-  <section class="section">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h2>Why iwideo?</h2>
-          <p>I wanted to create an easy and no-dependeny background video library for one of my projects that supports local hosted videos as well as Youtube and Vimeo. This library can be used with any project without any dependencies. It's only 4KB gzipped.</p>
-          <a href="https://github.com/meceware/iwideo">Documentation (GitHub)</a>
+  <main>
+    <section id="self-hosted" class="showcase">
+      <div class="card">
+        <p class="eyebrow">Self-hosted</p>
+        <h2>Your own video files</h2>
+        <p>Give it a source per format. The browser plays the first one it supports.</p>
+        <div class="code">
+          <div class="code__bar"><span>JavaScript</span><button class="copy js-copy" type="button">Copy</button></div>
+          <pre><code>new iwideo( <span class="s">'#self-hosted'</span>, {
+  src: <span class="s">'mp4:./bunny.mp4,webm:./bunny.webm'</span>,
+  poster: <span class="s">'./bunny.jpg'</span>,
+} );</code></pre>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section -no-top-padding">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h2>Features</h2>
-          <ul>
-            <li>Supports self hosted, YouTube and Vimeo videos</li>
-            <li>Same API for all providers</li>
-            <li>Responsive out of the box</li>
-            <li>Lighweight, only includes necessary features but extendable via JavaScript</li>
-            <li>Mobile detection (Mobile or devices under 768px)</li>
-            <li>Only 4KB gzipped</li>
-          </ul>
+    <section id="youtube" class="showcase showcase--end">
+      <div class="card">
+        <p class="eyebrow">YouTube</p>
+        <h2>Paste a YouTube link</h2>
+        <p>The player's controls are hidden. This film has black bars in the video, so <code>cropRatio</code> cuts them off.</p>
+        <div class="code">
+          <div class="code__bar"><span>JavaScript</span><button class="copy js-copy" type="button">Copy</button></div>
+          <pre><code>new iwideo( <span class="s">'#youtube'</span>, {
+  src: <span class="s">'https://www.youtube.com/watch?v=WhWc3b3KhnY'</span>,
+  poster: <span class="s">'https://i.ytimg.com/vi/WhWc3b3KhnY/maxresdefault.jpg'</span>,
+  cropRatio: 2.39,
+} );</code></pre>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h3>Simple self hosted bg</h3>
+    <section id="vimeo" class="showcase">
+      <div class="card">
+        <p class="eyebrow">Vimeo</p>
+        <h2>Or a Vimeo link</h2>
+        <p>With autoplay, loop and mute on, it uses Vimeo's background mode.</p>
+        <div class="code">
+          <div class="code__bar"><span>JavaScript</span><button class="copy js-copy" type="button">Copy</button></div>
+          <pre><code>new iwideo( <span class="s">'#vimeo'</span>, {
+  src: <span class="s">'https://vimeo.com/76979871'</span>,
+  poster: <span class="s">'https://i.vimeocdn.com/video/452001751_1280x720.jpg'</span>,
+} );</code></pre>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <div id="demo-1" class="demo-bg" data-iwideo="%7B%22src%22%3A%22mp4%3Ahttps%3A%2F%2Fgithub.com%2Fmediaelement%2Fmediaelement-files%2Fblob%2Fmaster%2Fecho-hereweare.mp4%3Fraw%3Dtrue%2Cwebm%3Ahttps%3A%2F%2Fgithub.com%2Fmediaelement%2Fmediaelement-files%2Fblob%2Fmaster%2Fecho-hereweare.webm%3Fraw%3Dtrue%2Cogv%3Ahttps%3A%2F%2Fgithub.com%2Fmediaelement%2Fmediaelement-files%2Fblob%2Fmaster%2Fecho-hereweare.ogv%3Fraw%3Dtrue%22%2C%22poster%22%3A%22https%3A%2F%2Fcommondatastorage.googleapis.com%2Fgtv-videos-bucket%2Fsample%2Fimages%2FElephantsDream.jpg%22%7D"></div>
+    <section id="api" class="section">
+      <div class="container stack">
+        <div class="section__head">
+          <p class="eyebrow">API</p>
+          <h2>Try it</h2>
+          <p>Every background has the same methods and events, whichever provider plays it.</p>
+        </div>
 
-  <section class="section -no-bottom-padding">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h3>Simple YouTube hosted bg</h3>
+        <div class="playground">
+          <div class="playground__video js-api-video"></div>
+
+          <div class="playground__side">
+            <div class="controls">
+              <button class="button button--small js-api" type="button" data-action="play">Play</button>
+              <button class="button button--small js-api" type="button" data-action="pause">Pause</button>
+              <button class="button button--small js-api" type="button" data-action="poster">Show poster</button>
+              <button class="button button--small js-api" type="button" data-action="toggle">Destroy</button>
+            </div>
+
+            <div class="log">
+              <p class="log__title">Events</p>
+              <ol class="log__list js-log"></ol>
+            </div>
+
+            <div class="code">
+              <div class="code__bar"><span>JavaScript</span><button class="copy js-copy" type="button">Copy</button></div>
+              <pre><code>const video = new iwideo( <span class="s">'#video'</span>, { src } );
+video.on( <span class="s">'play'</span>, () =&gt; console.log( <span class="s">'play'</span> ) );
+video.pause();</code></pre>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <div id="demo-2" class="demo-bg"></div>
-
-  <section class="section -no-bottom-padding">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h3>Simple Vimeo hosted bg</h3>
+    <section class="section section--tinted">
+      <div class="container stack">
+        <div class="section__head">
+          <p class="eyebrow">Features</p>
+          <h2>Small, and it covers the basics</h2>
         </div>
+
+        <ul class="features">
+          <li>
+            <h3>Covers the element</h3>
+            <p>Sized like <code>background-size: cover</code>, and resized with the window.</p>
+          </li>
+          <li>
+            <h3>Same API everywhere</h3>
+            <p>Play, pause, show the poster or destroy it, for every provider.</p>
+          </li>
+          <li>
+            <h3>Easy on phones</h3>
+            <p>Phones, tablets and narrow windows get the poster instead of the video.</p>
+          </li>
+          <li>
+            <h3>Reduced motion</h3>
+            <p>Visitors who asked their system for less motion see the poster.</p>
+          </li>
+          <li>
+            <h3>Privacy mode</h3>
+            <p>Plays YouTube from youtube-nocookie.com and asks Vimeo not to track.</p>
+          </li>
+          <li>
+            <h3>No dependencies</h3>
+            <p>One file, about 4&nbsp;KB gzipped. Works with any framework or none.</p>
+          </li>
+        </ul>
+
+        <p><a class="link" href="https://github.com/meceware/iwideo#how-to-use">All options in the documentation →</a></p>
       </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__row">
+      <p>MIT licensed · <a href="https://github.com/meceware/iwideo">GitHub</a> · Made by <a href="https://www.meceware.com/">Mehmet Celik</a></p>
+      <p class="footer__credits">Big Buck Bunny © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Spring © Blender Foundation, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sample clips from <a href="https://github.com/mediaelement/mediaelement-files">mediaelement-files</a>. YouTube and Vimeo videos belong to their owners.</p>
     </div>
-  </section>
+  </footer>
 
-  <div id="demo-vimeo" class="demo-bg"></div>
-
-  <section class="section -no-bottom-padding">
-    <div class="container">
-      <div class="grid">
-        <div class="grid__cell grid__cell--100">
-          <h3>Works on non-full-width elements as well, of course</h3>
-          <div id="demo-3" class="demo-el"></div>
-          <p>And comes with a simple API:</p>
-          <ul>
-            <li>
-              <a href="#" class="js-play">Play</a>
-            </li>
-            <li>
-              <a href="#" class="js-pause">Pause</a>
-            </li>
-            <li>
-              <a href="#" class="js-show-poster">Show poster</a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/meceware/iwideo@master/dist/iwideo.min.js"></script>
-  <script type="text/javascript" src="./assets/demo.js"></script>
-
+  <script src="./assets/iwideo.min.js"></script>
+  <script src="./assets/demo.js"></script>
 </body>
 
 </html>

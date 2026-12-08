@@ -1,70 +1,101 @@
-( function() {
-
+( () => {
   'use strict';
 
-  var htmlSource = 'mp4:https://github.com/mediaelement/mediaelement-files/blob/master/echo-hereweare.mp4?raw=true,webm:https://github.com/mediaelement/mediaelement-files/blob/master/echo-hereweare.webm?raw=true,ogv:https://github.com/mediaelement/mediaelement-files/blob/master/echo-hereweare.ogv?raw=true';
+  const files = 'https://cdn.jsdelivr.net/gh/mediaelement/mediaelement-files@master/';
+  const echo = `mp4:${ files }echo-hereweare.mp4,webm:${ files }echo-hereweare.webm`;
+  const bunny = `mp4:${ files }big_buck_bunny.mp4,webm:${ files }big_buck_bunny.webm`;
+  const bunnyPoster = `${ files }big_buck_bunny.jpg`;
 
-  var poster = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg';
-
-  // The hero-banner background video at the top
-  var js_cover = new iwideo( '.js-cover', {
-    src: htmlSource,
-    poster: poster,
-    overlayClass: 'cover__overlay',
+  // The hero, with a dark layer over the video so the text stays readable
+  new iwideo( '.js-hero', {
+    src: echo,
+    poster: `${ files }echo-hereweare.jpg`,
+    overlayClass: 'hero__scrim',
     isMobile: false,
-  });
+  } );
 
-  // Simple self hosted background video
-  /* var demo1 = new iwideo( '#demo-1', {
-    src: htmlSource,
-    poster: poster
-  }); */
+  new iwideo( '#self-hosted', {
+    src: bunny,
+    poster: bunnyPoster,
+  } );
 
-  // Youtube background video
-  var demo2 = new iwideo( '#demo-2', {
-    src: 'https://www.youtube.com/watch?v=uVW81kp2HSo',
-    poster: 'https://i3.ytimg.com/vi/uVW81kp2HSo/hqdefault.jpg',
-    extra: { 'data-keepplaying': true }
-  });
+  new iwideo( '#youtube', {
+    src: 'https://www.youtube.com/watch?v=WhWc3b3KhnY',
+    poster: 'https://i.ytimg.com/vi/WhWc3b3KhnY/maxresdefault.jpg',
+    cropRatio: 2.39,
+  } );
 
-  // Vimeo background video
-  var demoVimeo = new iwideo( '#demo-vimeo', {
+  new iwideo( '#vimeo', {
     src: 'https://vimeo.com/76979871',
     poster: 'https://i.vimeocdn.com/video/452001751_1280x720.jpg',
-    extra: { 'data-keepplaying': true }
-  });
+  } );
 
-  // non-full-width elements background video
-  var demo3 = new iwideo( '#demo-3', {
-    src: htmlSource,
-    poster: poster
-  });
+  // The API playground
+  const box = document.querySelector( '.js-api-video' );
+  const log = document.querySelector( '.js-log' );
+  const toggle = document.querySelector( '[data-action="toggle"]' );
+  let video = null;
 
+  const write = ( text ) => {
+    const item = document.createElement( 'li' );
+    const time = document.createElement( 'time' );
+    time.textContent = new Date().toLocaleTimeString( [], { hour12: false } ) + ' ';
+    item.append( time, text );
+    log.prepend( item );
+    while ( log.children.length > 6 ) {
+      log.lastElementChild.remove();
+    }
+  };
 
-  // Play link
-  document.querySelector( '.js-play' )
-    .addEventListener( 'click', function( e ) {
-      e.preventDefault();
-      demo3.play();
+  const create = () => {
+    video = new iwideo( box, {
+      src: bunny,
+      poster: bunnyPoster,
+      isMobile: false,
+    } );
+    write( 'new iwideo()' );
+    [ 'ready', 'play', 'pause', 'end' ].forEach( ( name ) => {
+      video.on( name, () => write( name ) );
+    } );
+    toggle.textContent = 'Destroy';
+  };
 
-      // Or
-      // document.querySelector( '#demo-3' ).iwideo.play();
-    }, false );
+  const actions = {
+    play: () => video && video.play(),
+    pause: () => video && video.pause(),
+    poster: () => video && video.el && video.showPoster(),
+    toggle: () => {
+      if ( video ) {
+        video.destroy();
+        video = null;
+        write( 'destroy()' );
+        toggle.textContent = 'Create';
+      } else {
+        create();
+      }
+    },
+  };
 
-  // Pause link
-  document.querySelector( '.js-pause' )
-    .addEventListener( 'click', function( e ) {
-      e.preventDefault();
-      demo3.pause();
+  document.querySelectorAll( '.js-api' ).forEach( ( button ) => {
+    button.addEventListener( 'click', () => actions[ button.dataset.action ]() );
+  } );
 
-      // Or
-      // document.querySelector( '#demo-3' ).iwideo.pause();
-    }, false );
+  create();
 
-  // Pause and show poster link
-  document.querySelector( '.js-show-poster' )
-    .addEventListener( 'click', function( e ) {
-      e.preventDefault();
-      demo3.showPoster();
-    }, false );
-})();
+  // Copy buttons
+  document.querySelectorAll( '.js-copy' ).forEach( ( button ) => {
+    button.addEventListener( 'click', () => {
+      const code = button.closest( '.code' ).querySelector( 'code' ).textContent;
+      if ( ! navigator.clipboard ) {
+        return;
+      }
+
+      navigator.clipboard.writeText( code ).then( () => {
+        button.textContent = 'Copied';
+        setTimeout( () => {
+          button.textContent = 'Copy';
+        }, 1500 );
+      } );
+    } );
+  } );
+} )();

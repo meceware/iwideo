@@ -1,45 +1,62 @@
-import Deferred from '../deferred.js';
+let youtubeAPI = null;
 
-let YoutubeAPIadded = false;
-let loadingYoutubePlayer = false;
-const loadingYoutubeDefer = new Deferred();
+const loadYouTubeAPI = ( global, document ) => {
+  if ( youtubeAPI ) {
+    return youtubeAPI;
+  }
+
+  youtubeAPI = new Promise( resolve => {
+    const done = () => resolve( global.YT );
+    const listen = () => {
+      if ( global.YT && 'function' === typeof global.YT.ready ) {
+        global.YT.ready( done );
+      }
+    };
+
+    // Already loaded
+    if ( global.YT && global.YT.loaded && 'function' === typeof global.YT.Player ) {
+      done();
+      return;
+    }
+
+    const previous = global.onYouTubeIframeAPIReady;
+    global.onYouTubeIframeAPIReady = function() {
+      if ( 'function' === typeof previous ) {
+        previous.apply( this, arguments );
+      }
+      done();
+    };
+
+    // Another script is loading it already
+    if ( global.YT ) {
+      listen();
+      return;
+    }
+
+    const tag = document.createElement( 'script' );
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.addEventListener( 'load', listen );
+    document.querySelector( 'body' ).appendChild( tag );
+  } );
+
+  return youtubeAPI;
+};
 
 export default class YouTubeVW {
   constructor( global, document, id, wrapper, options, events = {} ) {
     this.id = id;
+    this.destroyed = false;
     if ( ! this.isValid() ) {
       return;
     }
 
-    if ( ! YoutubeAPIadded ) {
-      YoutubeAPIadded = 1;
-      const tag = document.createElement( 'script' );
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.querySelector( 'body' ).appendChild( tag );
-    }
-
-    const onReady = callback => {
-      // Listen for global YT player callback
-      if ( ( typeof YT === 'undefined' || YT.loaded === 0 ) && ! loadingYoutubePlayer ) {
-        // Prevents Ready event from being called twice
-        loadingYoutubePlayer = true;
-
-        // Creates deferred so, other players know when to wait.
-        global.onYouTubeIframeAPIReady = function() {
-          global.onYouTubeIframeAPIReady = null;
-          loadingYoutubeDefer.resolve( 'done' );
-          callback();
-        };
-      } else if ( typeof YT === 'object' && YT.loaded === 1 ) {
-        callback();
-      } else {
-        loadingYoutubeDefer.done( () => {
-          callback();
-        } );
+    loadYouTubeAPI( global, document ).then( ( YT ) => {
+      // Destroyed while the API was loading
+      if ( this.destroyed ) {
+        return;
       }
-    };
 
-    onReady( ( self = this ) => {
+      const self = this;
       const playerOptions = {
         videoId: id,
         playerVars: {
@@ -52,13 +69,10 @@ export default class YouTubeVW {
           iv_load_policy: 3,
           loop: options.loop ? 1 : 0,
           playlist: id,
-          modestbranding: 1,
           origin: typeof global.location.origin !== 'undefined' ? global.location.origin : `${ global.location.protocol }//${ global.location.hostname }${ ( global.location.port ? ':' + global.location.port : '' ) }`,
           playsinline: 1,
           rel: 0,
           start: 0,
-          allowfullscreen: false,
-          widgetid: 1,
         },
         events: {
           onReady: e => {
@@ -98,6 +112,11 @@ export default class YouTubeVW {
         },
       };
 
+      // Privacy-enhanced mode
+      if ( options.privacy ) {
+        playerOptions.host = 'https://www.youtube-nocookie.com';
+      }
+
       // Create a temporary dom element that will be replaced by the YouTube iframe
       const toBeReplaced = document.createElement( 'div' );
       // Append the element to the wrapper
@@ -134,5 +153,15 @@ export default class YouTubeVW {
     if ( YT.PlayerState.PLAYING === this.player.getPlayerState() ) {
       this.player.pauseVideo();
     }
+  }
+
+  // Stops the player and removes its iframe
+  destroy() {
+    this.destroyed = true;
+
+    if ( this.player && 'function' === typeof this.player.destroy ) {
+      this.player.destroy();
+    }
+    this.player = null;
   }
 }

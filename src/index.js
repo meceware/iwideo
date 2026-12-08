@@ -15,6 +15,7 @@ export default ( ( global, document ) => {
     overlayClass: 'iwideo-overlay',
     src: false,
     ratio: 1.7778, //16:9 ratio
+    cropRatio: false,
     autoplay: true,
     extra: false,
     loop: true,
@@ -23,8 +24,13 @@ export default ( ( global, document ) => {
     posterStyle: { size: 'cover', position: 'center center', repeat: 'no-repeat', attachment: 'scroll' },
     zIndex: -1,
     autoResize: true,
+    privacy: false,
+    respectReducedMotion: true,
     isMobile: () => {
-      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|Windows Phone/g.test( navigator.userAgent || navigator.vendor || global.opera );
+      const userAgent = navigator.userAgent || '';
+      // iPads report themselves as Macs, but have a touch screen
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|Windows Phone/.test( userAgent ) ||
+        ( /Macintosh/.test( userAgent ) && navigator.maxTouchPoints > 1 );
       return isMobile || ( global.innerWidth < 768 );
     },
   };
@@ -188,6 +194,8 @@ export default ( ( global, document ) => {
         overlay.style.top = 0;
         overlay.style.height = '100%';
         overlay.style.width = '100%';
+        // Above the video, even when the video is added later
+        overlay.style.zIndex = 1;
 
         self.wrapper.appendChild( overlay );
       };
@@ -240,27 +248,43 @@ export default ( ( global, document ) => {
         } else if ( self.type === 'html5' ) {
           self.worker = new HTML5VW( document, self.videoID, self.wrapper, self.options, events );
         } else if ( self.type === 'vimeo' ) {
-          self.worker = new VimeoVW( document, self.videoID, self.wrapper, self.options, events );
+          self.worker = new VimeoVW( global, document, self.videoID, self.wrapper, self.options, events );
+        }
+      };
+
+      // Whether the video should play here, or only the poster should show
+      const wantsVideo = () => {
+        if ( ! this.type || ( this.options.isMobile && this.options.isMobile() ) ) {
+          return false;
+        }
+
+        return ! ( this.options.respectReducedMotion && global.matchMedia && global.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+      };
+
+      // Adds or removes the video when that changes, for example when the window is resized
+      this.syncPlayer = () => {
+        if ( ! wantsVideo() ) {
+          this.removePlayer();
+        } else if ( ! this.worker ) {
+          constructPlayer();
         }
       };
 
       // Add the wrapper
       constructWrapper();
       // Initialize provider
-      if ( this.type && ! ( this.options.isMobile && this.options.isMobile() ) ) {
-        constructPlayer();
-      }
+      this.syncPlayer();
 
       // Add the overlay
       constructOverlay();
 
       // Add resize event
       if ( this.options.autoResize ) {
-        global.addEventListener(
-          'resize',
-          throttle( 200, this.resize ).bind( this ),
-          false,
-        );
+        this.onResize = throttle( 200, () => {
+          this.syncPlayer();
+          this.resize();
+        } );
+        global.addEventListener( 'resize', this.onResize, false );
       }
 
       // Resize
@@ -273,17 +297,42 @@ export default ( ( global, document ) => {
 
     // Destroys and unloads the player
     destroy() {
-      // We wrap this next part in try...catch in case the element is already gone for some reason
-      try {
-        // Remove the node
-        this.container.removeChild( this.wrapper );
-        // Delete worker instance
-        delete this.container.iwideo.worker;
-        // Delete the instance
-        delete this.container.iwideo;
-      } catch {
-        // Nothing to do when error is invoked
+      if ( this.onResize ) {
+        global.removeEventListener( 'resize', this.onResize, false );
+        this.onResize.cancel();
+        this.onResize = null;
       }
+
+      this.removePlayer();
+
+      if ( this.wrapper && this.wrapper.parentNode ) {
+        this.wrapper.parentNode.removeChild( this.wrapper );
+      }
+
+      if ( this.container ) {
+        this.container.removeAttribute( 'data-iwideo-initialized' );
+        if ( this.container.iwideo === this ) {
+          delete this.container.iwideo;
+        }
+      }
+    }
+
+    // Stops the player and removes the video, leaving the poster
+    removePlayer() {
+      // The video is removed below even if this fails
+      if ( this.worker ) {
+        try {
+          this.worker.destroy();
+        } catch {
+          // Nothing to do when error is invoked
+        }
+        this.worker = null;
+      }
+
+      if ( this.el && this.el.parentNode ) {
+        this.el.parentNode.removeChild( this.el );
+      }
+      this.el = null;
     }
 
     // Resizes the player to provide the best viewing experience
@@ -295,19 +344,21 @@ export default ( ( global, document ) => {
 
       const containerHeight = this.container.offsetHeight;
       const containerWidth = this.container.offsetWidth;
+      const ratio = this.options.ratio;
 
-      const isPortrait = ( ( 1 < this.options.ratio && ( containerWidth / containerHeight ) < this.options.ratio ) ||
-                          ( 1 > this.options.ratio && ( containerHeight / containerWidth ) < this.options.ratio ) );
+      // The picture inside the video, as a part of the video's height. Black
+      // bars in the video make it wider (bars above and below) or narrower
+      // (bars on the sides) than the video.
+      const crop = parseFloat( this.options.cropRatio ) || ratio;
+      const pictureWidth = Math.min( crop, ratio );
+      const pictureHeight = Math.min( 1, ratio / crop );
 
-      if ( isPortrait ) {
-        const val = parseInt( containerHeight * this.options.ratio );
-        this.el.style.height = '100%';
-        this.el.style.width = val + 'px';
-      } else {
-        const val = parseInt( containerWidth / this.options.ratio );
-        this.el.style.height = val + 'px';
-        this.el.style.width = '100%';
-      }
+      // The smallest size at which the picture covers the container
+      const height = Math.max( containerWidth / pictureWidth, containerHeight / pictureHeight );
+      const width = height * ratio;
+
+      this.el.style.height = Math.abs( height - containerHeight ) < 1 ? '100%' : Math.ceil( height ) + 'px';
+      this.el.style.width = Math.abs( width - containerWidth ) < 1 ? '100%' : Math.ceil( width ) + 'px';
     }
 
     // Starts the video playback
@@ -370,13 +421,17 @@ export default ( ( global, document ) => {
 
   iwideo.destroy = () => {
     forEach( document.querySelectorAll( '[data-iwideo-initialized]' ), el => {
-      el.iwideo.destroy();
+      if ( el.iwideo ) {
+        el.iwideo.destroy();
+      }
     } );
   };
 
   iwideo.resize = () => {
     forEach( document.querySelectorAll( '[data-iwideo-initialized]' ), el => {
-      el.iwideo.resize();
+      if ( el.iwideo ) {
+        el.iwideo.resize();
+      }
     } );
   };
 

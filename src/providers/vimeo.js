@@ -1,12 +1,36 @@
-import Deferred from '../deferred.js';
+let vimeoAPI = null;
 
-let VimeoAPIadded = 0;
-let loadingVimeoPlayer = 0;
-const loadingVimeoDefer = new Deferred();
+// Loads Vimeo's player.js once, or uses the one already on the page, and
+// resolves when Vimeo.Player can be used
+const loadVimeoAPI = ( global, document ) => {
+  if ( vimeoAPI ) {
+    return vimeoAPI;
+  }
+
+  vimeoAPI = new Promise( ( resolve, reject ) => {
+    if ( global.Vimeo && 'function' === typeof global.Vimeo.Player ) {
+      resolve( global.Vimeo );
+      return;
+    }
+
+    const src = 'https://player.vimeo.com/api/player.js';
+    let tag = document.querySelector( `script[src="${ src }"]` );
+    if ( ! tag ) {
+      tag = document.createElement( 'script' );
+      tag.src = src;
+      document.querySelector( 'body' ).appendChild( tag );
+    }
+    tag.addEventListener( 'load', () => resolve( global.Vimeo ) );
+    tag.addEventListener( 'error', reject );
+  } );
+
+  return vimeoAPI;
+};
 
 export default class VimeoVW {
-  constructor( document, id, wrapper, options, events = {} ) {
+  constructor( global, document, id, wrapper, options, events = {} ) {
     this.id = id;
+    this.destroyed = false;
     if ( ! this.isValid() ) {
       return;
     }
@@ -14,7 +38,7 @@ export default class VimeoVW {
     const playerOptions = {
       autopause: 0,
       autoplay: options.autoplay ? 1 : 0,
-      background: 1,
+      background: options.autoplay && options.loop && options.mute ? 1 : 0,
       byline: 0,
       controls: 0,
       loop: options.loop ? 1 : 0,
@@ -24,6 +48,11 @@ export default class VimeoVW {
       title: 0,
       badge: 0,
     };
+
+    // Don't track the visitor
+    if ( options.privacy ) {
+      playerOptions.dnt = 1;
+    }
 
     let optionsStr = '';
     Object.keys( playerOptions ).forEach( key => {
@@ -36,44 +65,25 @@ export default class VimeoVW {
     // Create the Vimeo iframe
     const iframe = document.createElement( 'iframe' );
     iframe.setAttribute( 'src', `https://player.vimeo.com/video/${ id }?${ optionsStr }` );
-    iframe.setAttribute( 'frameborder', '0' );
-    iframe.setAttribute( 'mozallowfullscreen', '' );
-    iframe.setAttribute( 'webkitallowfullscreen', '' );
-    iframe.setAttribute( 'allowfullscreen', '' );
+    iframe.setAttribute( 'allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media' );
+    iframe.setAttribute( 'title', 'Background video' );
+    iframe.style.border = '0';
     // Append the element to the wrapper
     wrapper.appendChild( iframe );
+    this.iframe = iframe;
 
-    if ( ! VimeoAPIadded ) {
-      VimeoAPIadded = 1;
-      const tag = document.createElement( 'script' );
-      tag.src = 'https://player.vimeo.com/api/player.js';
-      document.querySelector( 'body' ).appendChild( tag );
+    // Sized and hidden behind the poster right away, not when Vimeo's script has loaded
+    if ( events.create ) {
+      events.create( iframe );
     }
 
-    const onReady = callback => {
-      // Listen for global Vimeo player callback
-      if ( typeof Vimeo === 'undefined' && ! loadingVimeoPlayer ) {
-        // Prevents Ready event from being called twice
-        loadingVimeoPlayer = true;
-
-        // Creates deferred so, other players know when to wait.
-        const vimeoInterval = setInterval( () => {
-          if ( typeof Vimeo !== 'undefined' ) {
-            clearInterval( vimeoInterval );
-            loadingVimeoDefer.resolve( 'done' );
-            callback();
-          }
-        }, 100 );
-      } else if ( typeof Vimeo !== 'undefined' ) {
-        callback();
-      } else {
-        loadingVimeoDefer.done( () => {
-          callback();
-        } );
+    loadVimeoAPI( global, document ).then( ( Vimeo ) => {
+      // Destroyed while the API was loading
+      if ( this.destroyed ) {
+        return;
       }
-    };
 
-    onReady( ( self = this ) => {
+      const self = this;
       self.player = new Vimeo.Player( iframe, playerOptions );
       self.player.on( 'play', e => {
         if ( events.play ) {
@@ -95,10 +105,8 @@ export default class VimeoVW {
           events.ready( e );
         }
       } );
-
-      if ( events.create ) {
-        events.create( iframe );
-      }
+    } ).catch( () => {
+      // Vimeo's script couldn't load (blocked or offline), so the poster stays
     } );
   }
 
@@ -117,10 +125,17 @@ export default class VimeoVW {
     }
 
     self.player.getPaused().then( paused => {
-      if ( paused ) {
-        self.player.play();
+      if ( ! paused ) {
+        return;
       }
-    } );
+
+      // When the browser doesn't allow it with sound, try again muted
+      return self.player.play().catch( error => {
+        if ( 'NotAllowedError' === error.name ) {
+          return self.player.setMuted( true ).then( () => self.player.play() );
+        }
+      } );
+    } ).catch( () => {} );
   }
 
   pause() {
@@ -131,8 +146,23 @@ export default class VimeoVW {
 
     self.player.getPaused().then( paused => {
       if ( ! paused ) {
-        self.player.pause();
+        return self.player.pause();
       }
-    } );
+    } ).catch( () => {} );
+  }
+
+  // Stops the player and removes its iframe
+  destroy() {
+    this.destroyed = true;
+
+    if ( this.player ) {
+      this.player.destroy().catch( () => {} );
+    }
+    this.player = null;
+
+    if ( this.iframe && this.iframe.parentNode ) {
+      this.iframe.parentNode.removeChild( this.iframe );
+    }
+    this.iframe = null;
   }
 }
